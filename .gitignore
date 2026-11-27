@@ -1,0 +1,5 @@
+.DS_Store
+desktop.ini
+.eslintcache
+.vscode
+/node_modules/
