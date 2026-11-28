@@ -1,6 +1,6 @@
 {
   "name": "cm5-css-mode-mod",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "exports": {
     ".": "./src/css.js",
     "./*": "./src/*.js"
@@ -13,7 +13,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.0.1",
-    "csslint-mod": "github:openstyles/csslint-mod#semver:v1.0.22",
+    "csslint-mod": "github:openstyles/csslint-mod#semver:v1.0.23",
     "eslint": "^10.15.0",
     "eslint-plugin-secure-coding": "^6.5.5",
     "globals": "^17.14.0"

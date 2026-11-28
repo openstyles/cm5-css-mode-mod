@@ -196,8 +196,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1(eslint@10.15.0)
       csslint-mod:
-        specifier: github:openstyles/csslint-mod#semver:v1.0.22
-        version: https://codeload.github.com/openstyles/csslint-mod/tar.gz/1e68d4c6c37f4dfd4e19f836a6e8f0e661062335
+        specifier: github:openstyles/csslint-mod#semver:v1.0.23
+        version: https://codeload.github.com/openstyles/csslint-mod/tar.gz/03528838340005c9dbe6ffab48cd6fa78417ce38
       eslint:
         specifier: ^10.15.0
         version: 10.15.0
@@ -362,9 +362,9 @@ packages:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
 
-  csslint-mod@https://codeload.github.com/openstyles/csslint-mod/tar.gz/1e68d4c6c37f4dfd4e19f836a6e8f0e661062335:
-    resolution: {gitHosted: true, integrity: sha512-NOwsJxMkpMJpP48dnecJ0jCxwaT/pPS1uU1ypyC7ppOIhOrVI/1Zln7gb+E7aloLKT6zgWm9wb+g5rTm49G4Xw==, tarball: https://codeload.github.com/openstyles/csslint-mod/tar.gz/1e68d4c6c37f4dfd4e19f836a6e8f0e661062335}
-    version: 1.0.22
+  csslint-mod@https://codeload.github.com/openstyles/csslint-mod/tar.gz/03528838340005c9dbe6ffab48cd6fa78417ce38:
+    resolution: {gitHosted: true, integrity: sha512-d3jtFlM1DgkXggJMo5MaYZHGKQOsAkzGPl4I37pQMVVMQx/hEXd7b6gk1T7t/xzFG4lotCPP/rDQ5cgxftDi9g==, tarball: https://codeload.github.com/openstyles/csslint-mod/tar.gz/03528838340005c9dbe6ffab48cd6fa78417ce38}
+    version: 1.0.23
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -722,7 +722,7 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.2
 
-  csslint-mod@https://codeload.github.com/openstyles/csslint-mod/tar.gz/1e68d4c6c37f4dfd4e19f836a6e8f0e661062335: {}
+  csslint-mod@https://codeload.github.com/openstyles/csslint-mod/tar.gz/03528838340005c9dbe6ffab48cd6fa78417ce38: {}
 
   debug@4.4.3:
     dependencies:

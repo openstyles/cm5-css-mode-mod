@@ -12,7 +12,7 @@ const signature = '// AUTO-GENERATED FROM ';
 const header = signature + modVer;
 
 const fpath = './src/css-data.js';
-const [oldBase, oldHeader, oldText] = fs.readFileSync(fpath, 'utf8')
+const [oldBase, oldHeader] = fs.readFileSync(fpath, 'utf8')
   .split(new RegExp(`(${signature}.+)`));
 if (oldHeader === header)
   process.exit(0);
@@ -49,19 +49,17 @@ export const pseudos = /*@__PURE__*/'${makeUniqString(pseudos)}'.split(' ');
 export const valueKeywords = /*@__PURE__*/'${makeUniqString(values)}'.split(' ');
 `;
 
-if (oldText !== text) {
-  fs.writeFileSync(fpath, oldBase + header + text, 'utf8');
-  console.log(`Regenerated css-data.js from ${modVer}`);
-  const PKG = './package.json';
-  const pkgOld = fs.readFileSync(PKG, 'utf8');
-  const pkgNew = pkgOld.replace(/(?<=\n\s*"version"\s*:\s*")[^"]+/, ver);
-  const tag = 'v' + ver;
-  const io = {stdio: 'inherit'};
-  fs.writeFileSync(PKG, pkgNew, 'utf8');
-  execSync('git add .', io);
-  execFileSync('git', ['commit', '-m', tag], io);
-  execFileSync('git', ['tag', tag], io);
-}
+fs.writeFileSync(fpath, oldBase + header + text, 'utf8');
+console.log(`Regenerated css-data.js from ${modVer}`);
+const PKG = './package.json';
+const pkgOld = fs.readFileSync(PKG, 'utf8');
+const pkgNew = pkgOld.replace(/(?<=\n\s*"version"\s*:\s*")[^"]+/, ver);
+const tag = 'v' + ver;
+const io = {stdio: 'inherit'};
+fs.writeFileSync(PKG, pkgNew, 'utf8');
+execSync('git add .', io);
+execFileSync('git', ['commit', '-m', tag], io);
+execFileSync('git', ['tag', tag], io);
 
 function makePseudo(str) {
   const [key, v] = str.split(/['"]/);
