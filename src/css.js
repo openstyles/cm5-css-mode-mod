@@ -7,8 +7,9 @@ import CodeMirror from 'codemirror';
 import * as cssData from './css-data';
 
 /** https://drafts.csswg.org/css-syntax-3/#non-ascii-ident-code-point
- * The leading character was already checked */
-export const rxUniBody = /[-\\\w\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{10FFFF}]*/yu;
+ * The leading character was already checked.
+ * Disabling no-misleading-character-class because \u200D is in a [class] and not a joiner. */
+export const rxUniBody = /[-\\\w\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u037D\u037F-\u1FFF\u200C\u200D\u203F\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{10FFFF}]*/yu; // eslint-disable-line no-misleading-character-class
 const kAllowNested = 'allowNested';
 const kAtom = 'atom';
 const kBlock = 'block';
@@ -40,7 +41,7 @@ const keywords = {
   propertyKeywords: new Set(cssData.propertyKeywords),
   valueKeywords: new Set(cssData.valueKeywords),
 };
-const rxColon = /(?:\s+|\/\*(?:[^*]+|\*(?!\/))*(?:\*\/|$))*:/y;
+const rxColon = /\s*(?:\/\*[^*]*(?:\*(?!\/)[^*]*)*(?:\*\/|$)\s*)*:/y;
 const rxDashLetter = /[-a-z\\]+/yi;
 const rxHexColor = /#[\da-f]{3}(?:[\da-f](?:[\da-f]{2}(?:[\da-f]{2})?)?)?/yi;
 const rxImportant = /\s*\w*/y;
@@ -98,7 +99,7 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
     supportsAtComponent = parserConfig.supportsAtComponent === true,
     highlightNonStandardPropertyKeywords = config.highlightNonStandardPropertyKeywords !== false;
 
-  let type, override;
+  let base, override;
 
   // Tokenizers
 
@@ -109,7 +110,7 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
    * @param {number} pos
    */
   function tokenBase(stream, state, str, pos) {
-    let res = type = null;
+    let res = base = null;
     let rx, rxPos;
     const c = str.codePointAt(pos);
     const hook = tokenHooks.get(c);
@@ -119,15 +120,15 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
     if (c === 64/* @ */) {
       rxDashLetter.lastIndex = pos;
       if (rxDashLetter.test(str)) {
-        type = stream.pos = rxDashLetter.lastIndex;
-        type = str.slice(pos - 1, type).toLowerCase();
+        base = stream.pos = rxDashLetter.lastIndex;
+        base = str.slice(pos - 1, base).toLowerCase();
         res = 'def';
       }
     } else if (c === 61/* = */) {
-      type = 'compare';
+      base = 'compare';
     } else if (c === 126/* ~ */ || c === 124/* | */ || c === 42/* * */ || c === 36/* $ */) {
       if (str.charCodeAt(pos) === 61/* = */) {
-        type = 'compare';
+        base = 'compare';
         stream.pos++;
       }
     } else if (
@@ -138,11 +139,11 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
     } else if (c === 35/* # */) {
       rxPos = rxUniBody;
       res = kAtom;
-      type = kHash;
+      base = kHash;
     } else if (c === 33/* ! */) {
       rxPos = rxImportant;
       res = kKeyword;
-      type = 'important';
+      base = 'important';
     } else if ((rx =
       c >= 48 && c <= 57 /* 0-9 */ ? rxNumberDigit :
       c === 46/* . */ ? (rx = str.charCodeAt(pos)) >= 48 && rx <= 57/* 0-9 */ && rxNumberDot :
@@ -151,32 +152,32 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
           : rx >= 48 && rx <= 57/* 0-9 */ && rxNumberDigit
       )) && (rx.lastIndex = pos, rxPos = rx.test(str))) {
       res = 'number';
-      type = 'unit';
+      base = 'unit';
     } else if (c === 45/* - */ && str.charCodeAt(pos) === 45 && str.charCodeAt(pos + 1) !== 45 &&
       (rxUniBody.lastIndex = pos + 1, rxUniBody.test(str))
     ) {
       res = kVariable2;
-      type = stream.pos = rxUniBody.lastIndex;
-      type = str.charCodeAt(type) === 58/* : */ || (rxColon.lastIndex = type, rxColon.test(str))
+      base = stream.pos = rxUniBody.lastIndex;
+      base = str.charCodeAt(base) === 58/* : */ || (rxColon.lastIndex = base, rxColon.test(str))
         ? kVariableDefinition
         : kVariable;
     } else if (c === 47/* / */ && (
       (rx = str.charCodeAt(pos)) === 42/* * */ ? tokenCComment(stream, state, str, pos + 1)
         : lineComment != null && rx === 47/* / */ && (stream.pos = str.length)
     )) {
-      type = res = kComment;
+      base = res = kComment;
     } else if (c === 44/* , */ || c === 43/* + */ || c === 62/* > */ || c === 47/* / */) {
-      type = 'select-op';
+      base = 'select-op';
     } else if (c === 46/* . */) {
       // A class name can't start with "-" and a digit, so this token ".-<digit>" is invalid
       if ((str.charCodeAt(pos) !== 45/* - */ ||
           (rx = str.charCodeAt(pos + 1)) < 48 || rx > 57/* 0-9 */)
       && ((rx = rxUniBody).lastIndex = pos, rxPos = rx.test(str))) {
-        res = type = 'qualifier';
+        res = base = 'qualifier';
       }
     } else if (c === 58/* : */ || c === 59/* ; */ || c === 123/* { */ || c === 125/* } */
     || c === 91/* [ */ || c === 93/* ] */ || c === 40/* ( */ || c === 41/* ) */) {
-      type = str[pos - 1];
+      base = str[pos - 1];
     } else if (c === 45/* - */ || c === 92/* \ */ || c >= 48 && c <= 57 /* 0-9 */ || c === 95/* _ */
     || c >= 65 && c <= 90/* A-Z */ || c >= 97 && c <= 122/* a-z */
     // https://drafts.csswg.org/css-syntax-3/#non-ascii-ident-code-point
@@ -194,12 +195,12 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
         ) && documentTypes.has(str.slice(pos - 1, pos + res - 1).toLowerCase()))
           state.tokenize = tokenParenthesized;
         res = 'variable callee';
-        type = kVariable;
+        base = kVariable;
       } else if (c === 45/* - */) {
-        res = type = 'meta';
+        res = base = 'meta';
       } else {
         res = kProperty;
-        type = kWord;
+        base = kWord;
       }
     }
     if (rxPos === true || rxPos && (rxPos.lastIndex = pos, rx = rxPos).test(str))
@@ -218,30 +219,30 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
   function tokenString(quote, stream, state, str, pos) {
     state.space = false;
     this.lastIndex = pos;
-    type = !this.test(str) || this === rxUnquotedBadUrl ? kError : 'string';
+    base = !this.test(str) || this === rxUnquotedBadUrl ? kError : 'string';
     stream.pos = pos = this.lastIndex;
     let tokenize;
     const next = str.charCodeAt(pos);
     if (next === quote) {
       if (quote !== 41/* ) */)
-        stream.pos = ++pos;
+        stream.pos = pos + 1;
     } else if (next >= 0 /* not NaN */) {
       if (quote === 41) {
         tokenize = tokenBadUrl ??= tokenString.bind(rxUnquotedBadUrl, 41/* ) */);
       } else {
-        type = kError;
+        base = kError;
       }
     } else if (quote === 41) {
       // non-escaped linebreak, the string is done, let's skip spaces
       state.space = true;
       tokenize = tokenUrlEnd ??= tokenString.bind(rxSpaceRParenEOL, 41/* ) */);
     } else if (str.charCodeAt(pos - 1) !== 92/* \ */) {
-      type = kError;
+      base = kError;
     } else {
-      return type;
+      return base;
     }
     state.tokenize = tokenize;
-    return type;
+    return base;
   }
 
   /**
@@ -255,7 +256,7 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
     if (!spaceSkipped) stream.pos = ++pos; // '('
     let c = str.charCodeAt(pos);
     let res = null;
-    type = spaceSkipped ? res : '(';
+    base = spaceSkipped ? res : '(';
     if (spaceSkipped)
       state.space = false;
     if (c === 34/*"*/ || c === 39/*'*/) {
@@ -726,12 +727,12 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
 
   return {
     /** @return {CSSState} */
-    startState: base => ({
+    startState: indent => ({
       tokenize: null,
       space: false,
       state: inline ? kBlock : 'top',
       stateArg: null,
-      context: new Context(inline ? kBlock : 'top', base || 0, null),
+      context: new Context(inline ? kBlock : 'top', indent || 0, null),
     }),
 
     /**
@@ -752,12 +753,12 @@ CodeMirror.defineMode('css', (config, parserConfig) => {
       } else {
         res = (tokenize || tokenBase)(stream, state, str, pos);
         if (Array.isArray(res)) {
-          type = res[1];
+          base = res[1];
           res = res[0];
         }
         override = res;
-        if (type !== kComment) {
-          state.state = states[state.state](type, stream, state);
+        if (base !== kComment) {
+          state.state = states[state.state](base, stream, state);
         }
       }
       return override;
@@ -864,7 +865,7 @@ CodeMirror.defineMIME('text/x-less', {
     /** @param {CodeMirror.StringStream} stream */
     [64/* @ */, (stream, state, str, pos) => {
       if (str.charCodeAt(pos) === 123/* { */) {
-        stream.pos = ++pos;
+        stream.pos = pos + 1;
         return [null, kInterpolation];
       }
       rxAtRules ??= new RegExp(
